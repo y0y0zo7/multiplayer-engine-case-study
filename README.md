@@ -33,7 +33,7 @@ A real-time multiplayer game must keep clients responsive while preserving one a
 - Client-side prediction, reconciliation and remote interpolation.
 - Network diagnostics and seven simulated impairment profiles.
 - Automated networking regression and memory-safety validation.
-- Dedicated Linux server deployment and service management.
+- Independent Ubuntu fallback provisioning, deployment automation and service management.
 
 ## Architecture
 
@@ -71,13 +71,45 @@ At 41 enemies, at least one test seed encountered reliable-event rejection and d
 
 Implemented client-side prediction, reconciliation and interpolation to reduce perceived latency while preserving server authority. Diagnostics made corrections and underruns observable. Based on stress measurements, the team recommended 24 enemies rather than treating the storage ceiling as a sustainable gameplay limit; 35 was the highest tested count retaining the agreed reserve in that workload.
 
-## Outcome and deployment
+## Server infrastructure & deployment automation
 
-All six required benchmark cases passed. The dedicated Ubuntu service uses versioned binaries and matching assets, SHA-256 checks, build/test gates, an unprivileged service account and rollback on activation failure. Deployment is manually triggered. A recorded 304-second live Ubuntu capture with 3–4 clients and 10 enemies showed 6.29 MiB resident memory throughout valid samples. This is short-term stability evidence, not proof of leak freedom or live 24-enemy capacity.
+When the university team server became unavailable, I independently provisioned a personal Ubuntu VM over a weekend so networking work did not have to stop. It became an alternate development and multiplayer test environment while access to the shared server was restored. Configurable client endpoints let Windows and Android builds reach the server over real UDP using an address available to the clients: a guest LAN address for local testing, or hotspot/Tailscale connectivity where appropriate. VM networking still required a reachable address or UDP forwarding and firewall access, so this was a practical fallback path rather than a claim of production availability.
+
+The fallback solved the immediate outage. I then turned the repeated setup, verification and activation work into reusable deployment tooling:
+
+```mermaid
+flowchart LR
+    A[University server unavailable] --> B[Provision personal Ubuntu VM]
+    B --> C[Resume real-UDP Windows and Android testing]
+    C --> D[Automate repeat deployments]
+    D --> E[Clean committed checkout]
+    E --> F[Debug and Release verification]
+    F --> G[Versioned binary and matching assets]
+    G --> H[Activate systemd service]
+    H --> I{Healthy?}
+    I -->|Yes| J[Keep release; retain previous]
+    I -->|No| K[Attempt file and service rollback]
+```
+
+| Tool / stage | Responsibility and safeguard |
+|---|---|
+| `install.sh` | Installs Ubuntu build prerequisites, the deployment commands and service template; creates the unprivileged `gv1` service account. Its check-only mode inspects prerequisites without changing the host, and installation alone does not deploy or alter SSH, firewall or client endpoint settings. |
+| `team25-test` | Builds the standalone server/networking target in Debug, runs ASan/UBSan leak-enabled checks and CTest, and validates the asset set before deployment is considered. |
+| `team25-deploy` | Requires a clean committed checkout, records its revision, builds Release, reruns CTest and asset validation, then verifies that the checkout and tested binary have not changed before privileged installation. |
+| Release identity | Each versioned release contains the tested executable, its matching assets, `revision.txt` and a `SHA256SUMS` manifest. The source revision and binary SHA-256 are rechecked at the installation boundary. |
+| `systemd` service | Runs the authoritative server as the non-login `gv1` account with read-only release files, restricted service permissions, automatic restart and startup at boot. Standard output and errors go to the system journal for server-event and service diagnostics. |
+| Activation health | Confirms the service is active, the process is the executable from the newly activated release, its PID remains stable across the startup window, and the expected UDP listener exists. |
+| Recovery | A failed activation attempts to restore the preceding release pointer and prior service configuration. This recovers files and service operation only: it cannot restore an interrupted match, and connected clients must rejoin a restarted match. |
+
+Versioned release directories plus `current` and `previous` pointers keep activation and rollback inspectable. The result was both immediate and lasting: the alternate VM unblocked development and real multiplayer testing during the outage, while the tooling made later deployments more repeatable, auditable and observable. The recorded real-UDP demonstrations used Windows and Android clients, but they do not establish continuous public availability, production-scale load or every possible LAN/hotspot/Tailscale topology. Public portfolio material intentionally omits host addresses, credentials and private access details.
+
+## Outcome
+
+All six required benchmark cases passed. A recorded 304-second live Ubuntu capture with 3–4 clients and 10 enemies showed 6.29 MiB resident memory throughout valid samples. This is short-term stability evidence, not proof of leak freedom or live 24-enemy capacity.
 
 ## Technologies
 
-C++17, Asio, UDP, ECS, CMake, CTest, Python, Windows, Android, Ubuntu, systemd.
+C++17, Asio, UDP, ECS, CMake, CTest, Bash, Python, Windows, Android, Ubuntu, systemd.
 
 ## Evidence and limitations
 
