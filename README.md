@@ -103,6 +103,22 @@ flowchart LR
 
 Versioned release directories plus `current` and `previous` pointers keep activation and rollback inspectable. The result was both immediate and lasting: the alternate VM unblocked development and real multiplayer testing during the outage, while the tooling made later deployments more repeatable, auditable and observable. The recorded real-UDP demonstrations used Windows and Android clients, but they do not establish continuous public availability, production-scale load or every possible LAN/hotspot/Tailscale topology. Public portfolio material intentionally omits host addresses, credentials and private access details.
 
+### Public deployment evidence
+
+![Public-safe systemd service status showing an active and enabled GV1 server](assets/ubuntu-systemd-status.png)
+
+*Figure 1 — Genuine `systemctl status` capture, cropped to remove the local username and hostname. It shows the service active and enabled, a successful `ExecStartPre` asset check and PID 1644. The journal excerpt in this screenshot reports zero connected players, so it is deployment evidence rather than an active-multiplayer claim.*
+
+![Public-safe journal capture showing the idle authoritative server ticking](assets/ubuntu-journal-idle.png)
+
+*Figure 2 — Genuine `journalctl` capture, cropped to remove the local username and hostname. The server advances by 60 ticks per one-second log summary with 10 enemies and zero connected players; projectile counters remain at zero in this idle sample.*
+
+![Public-safe UDP listener capture for port 51820](assets/ubuntu-udp-listener.png)
+
+*Figure 3 — Genuine `ss` capture with the shell prompt removed. `GV1Server` is bound to the wildcard UDP endpoint on port 51820. A listening socket establishes process readiness, not client connectivity or public reachability.*
+
+The earlier retained Ubuntu archive contains the actual connected-workload evidence. From 25 November 2026, 07:02:57–07:08:01 Singapore time, `team25-service-server.log` contains 305 one-second summaries: 284 report four connected clients and 21 report three, all with 10 enemies. Across the capture, cumulative counters increase by 110 projectile spawns and 64 hit endings. The paired memory file contains 298 valid samples, all at 6,436 KiB (6.29 MiB) RSS. This is a short live-workload capture with authentic provenance, not proof of production scale, leak freedom or the Windows headless timing results. The private hostname is redacted from public material.
+
 ## Outcome
 
 All six required benchmark cases passed. A recorded 304-second live Ubuntu capture with 3–4 clients and 10 enemies showed 6.29 MiB resident memory throughout valid samples. This is short-term stability evidence, not proof of leak freedom or live 24-enemy capacity.
