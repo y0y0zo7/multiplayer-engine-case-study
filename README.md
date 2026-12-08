@@ -37,6 +37,10 @@ A real-time multiplayer game must keep clients responsive while preserving one a
 
 ## Architecture
 
+<p align="center">
+  <img src="assets/graphics/01-networking-architecture.png" alt="Cross-platform client/server networking, UDP transport, snapshots, reconciliation and remote interpolation" width="760">
+</p>
+
 ```mermaid
 flowchart LR
     A[Local input] --> B[Client prediction]
@@ -50,6 +54,10 @@ flowchart LR
 The server owns authoritative gameplay, while the client predicts movement immediately, reconciles against confirmed state and interpolates buffered remote snapshots. Reliable UDP uses acknowledgements, retry and deduplication for appropriate events. Diagnostics expose round-trip time (RTT), jitter, loss, bandwidth, snapshot rate and corrections.
 
 ## What we tested
+
+<p align="center">
+  <img src="assets/graphics/04-benchmark-results.png" alt="Recorded Windows headless benchmark results and Debug test counts, with test conditions and limitations" width="760">
+</p>
 
 Seven simulated network profiles, automated regressions, population sweeps, overload tests and a simulated soak. The required headless workload used four players and 20/24 enemies with 32 ms delay, 12 ms jitter and 2% packet loss in each direction.
 
@@ -76,6 +84,12 @@ Implemented client-side prediction, reconciliation and interpolation to reduce p
 When the university team server became unavailable, I independently provisioned a personal Ubuntu VM over a weekend so networking work did not have to stop. It became an alternate development and multiplayer test environment while access to the shared server was restored. Configurable client endpoints let Windows and Android builds reach the server over real UDP using an address available to the clients: a guest LAN address for local testing, or hotspot/Tailscale connectivity where appropriate. VM networking still required a reachable address or UDP forwarding and firewall access, so this was a practical fallback path rather than a claim of production availability.
 
 The fallback solved the immediate outage. I then turned the repeated setup, verification and activation work into reusable deployment tooling:
+
+<p align="center">
+  <img src="assets/graphics/03-deployment-automation.png" alt="Numbered deployment stages: clean checkout, Debug and Release verification, versioned release, integrity checks and systemd activation" width="760">
+</p>
+
+*Read the numbered stages in order (1–6); the Mermaid workflow below is the authoritative depiction of the deployment sequence.*
 
 ```mermaid
 flowchart LR
@@ -118,6 +132,10 @@ Versioned release directories plus `current` and `previous` pointers keep activa
 *Figure 3 — Genuine `ss` capture with the shell prompt removed. `GV1Server` is bound to the wildcard UDP endpoint on port 51820. A listening socket establishes process readiness, not client connectivity or public reachability.*
 
 The earlier retained Ubuntu archive contains the actual connected-workload evidence. From 25 November 2026, 07:02:57–07:08:01 Singapore time, `team25-service-server.log` contains 305 one-second summaries: 284 report four connected clients and 21 report three, all with 10 enemies. Across the capture, cumulative counters increase by 110 projectile spawns and 64 hit endings. The paired memory file contains 298 valid samples, all at 6,436 KiB (6.29 MiB) RSS. This is a short live-workload capture with authentic provenance, not proof of production scale, leak freedom or the Windows headless timing results. The private hostname is redacted from public material.
+
+<p align="center">
+  <img src="assets/graphics/02-real-server-activity.png" alt="Historical live Ubuntu journal and memory evidence, 25 November 2026: four clients in 284 summaries, 110 projectile spawns, 64 hit endings and 6.29 MiB RSS" width="760">
+</p>
 
 ## Outcome
 
